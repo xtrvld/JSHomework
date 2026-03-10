@@ -40,17 +40,35 @@
     color: #007BFF;
 }
 
-/* Поиск */
-.search-container {
+/* Поиск и фильтры */
+.filters {
+    display: flex;
+    gap: 10px;
     margin: 20px 0;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
-#search-input {
-    width: 100%;
+#search-input, #category-filter, #readability-filter, #reset-filters {
     padding: 10px;
-    font-size: 1rem;
     border: 1px solid #ccc;
     border-radius: 4px;
+    font-size: 1rem;
+}
+
+#reset-filters {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+#reset-filters:hover {
+    background-color: #c82333;
+}
+
+#category-filter, #readability-filter {
+    min-width: 150px;
 }
 
 /* Посты */
@@ -65,6 +83,16 @@
     padding: 15px;
     border-radius: 8px;
     background-color: #fafafa;
+    transition: all 0.3s ease;
+}
+
+.post:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.post.today-post {
+    border-color: #28a745;
+    background-color: #f8fff8;
 }
 
 .post h3 {
@@ -72,9 +100,40 @@
     color: #333;
 }
 
-.post p {
-    margin-bottom: 0;
+.post-meta {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
     color: #666;
+}
+
+.post-date {
+    font-weight: bold;
+}
+
+.post-category {
+    background-color: #e9ecef;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+.reading-time {
+    font-style: italic;
+}
+
+.post-stats details {
+    margin-top: 10px;
+}
+
+.post-stats ul {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0 0;
+}
+
+.post-stats li {
+    margin-bottom: 5px;
 }
 
 /* Сообщение о отсутствии результатов */
@@ -83,6 +142,55 @@
     color: #999;
     font-style: italic;
     margin-top: 20px;
+}
+
+/* Статистика блога */
+#blog-stats {
+    margin-top: 40px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+}
+
+#blog-stats h3 {
+    margin-top: 0;
+}
+
+#blog-stats ul {
+    list-style: none;
+    padding: 0;
+}
+
+#blog-stats li {
+    margin-bottom: 10px;
+}
+
+#blog-stats pre {
+    background-color: #fff;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: monospace;
+    white-space: pre-wrap;
+}
+
+#publications-chart {
+    margin: 20px 0;
+    border: 1px solid #ccc;
+}
+
+#export-csv {
+    padding: 10px 15px;
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+#export-csv:hover {
+    background-color: #0056b3;
 }
 
 /* Футер */

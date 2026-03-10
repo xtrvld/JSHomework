@@ -22,9 +22,22 @@
         <h2>Добро пожаловать в мой блог!</h2>
         <p>Здесь вы найдете интересные статьи и посты.</p>
         
-        <!-- Поле поиска -->
-        <div class="search-container">
-            <input type="text" id="search-input" placeholder="Поиск по названию поста...">
+        <!-- Фильтры -->
+        <div class="filters">
+            <input type="text" id="search-input" placeholder="Поиск по названию...">
+            <label><input type="checkbox" id="search-content"> Искать в контенте</label>
+            <select id="category-filter">
+                <option value="">Все категории</option>
+            </select>
+            <select id="readability-filter">
+                <option value="">Все уровни сложности</option>
+                <option value="Очень легко">Очень легко</option>
+                <option value="Легко">Легко</option>
+                <option value="Средне">Средне</option>
+                <option value="Сложно">Сложно</option>
+                <option value="Очень сложно">Очень сложно</option>
+            </select>
+            <button id="reset-filters">Сбросить фильтры</button>
         </div>
         
         <!-- Контейнер для постов -->
@@ -32,6 +45,9 @@
         
         <!-- Сообщение о отсутствии результатов -->
         <div id="no-results" style="display: none;">По вашему запросу ничего не найдено</div>
+        
+        <!-- Статистика блога -->
+        <div id="blog-stats"></div>
     </main>
     <footer class="site-footer">
         <p>&copy; 2026 Егор Манукян и Пётр Коваль</p>

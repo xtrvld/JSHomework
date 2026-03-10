@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DMA shop</title>
+    <title>Блог</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/main.js" defer></script>
 </head>
 <body>
     <header class="site-header">
         <a href="index.html"><img src="img/logo.png" alt="Логотип" class="logo"></a>
-        <h1 class="site-title">Магазин DMA карт</h1>
+        <h1 class="site-title">Мой Блог</h1>
         <nav class="main-nav">
             <ul>
                 <li><a href="about.html">О нас</a></li>
@@ -19,9 +19,19 @@
         </nav>
     </header>
     <main>
-        <h2>Добро пожаловать в наш магазин DMA карт!</h2>
-        <p>Мы предлагаем широкий ассортимент DMA карт для различных устройств. Наши карты обеспечивают высокую скорость передачи данных и надежность.</p>
-        <p>Вы можете ознакомиться с нашим каталогом товаров и выбрать подходящую карту для ваших нужд.</p>
+        <h2>Добро пожаловать в мой блог!</h2>
+        <p>Здесь вы найдете интересные статьи и посты.</p>
+        
+        <!-- Поле поиска -->
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="Поиск по названию поста...">
+        </div>
+        
+        <!-- Контейнер для постов -->
+        <div id="posts-container"></div>
+        
+        <!-- Сообщение о отсутствии результатов -->
+        <div id="no-results" style="display: none;">По вашему запросу ничего не найдено</div>
     </main>
     <footer class="site-footer">
         <p>&copy; 2026 Егор Манукян и Пётр Коваль</p>

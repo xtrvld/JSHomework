@@ -87,6 +87,83 @@ function debounce(func, delay) {
     };
 }
 
+// Утилиты для работы с DOM
+const DOMUtils = {
+    // Создание элемента с атрибутами
+    createElement: (tag, attributes = {}, textContent = '') => {
+        const element = document.createElement(tag);
+        Object.keys(attributes).forEach(attr => {
+            element.setAttribute(attr, attributes[attr]);
+        });
+        if (textContent) element.textContent = textContent;
+        return element;
+    },
+    
+    // Получение элемента с проверкой
+    getElement: (selector) => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error(`Element ${selector} not found`);
+        return element;
+    },
+    
+    // Добавление обработчика события
+    addEvent: (element, event, handler) => {
+        element.addEventListener(event, handler);
+        return element;
+    }
+};
+
+// Функция для создания фильтра с замыканием
+function createFilterClosure(filterType) {
+    let currentValue = '';
+    
+    return {
+        setValue: (value) => {
+            currentValue = value;
+            console.log(`${filterType} filter set to: ${value}`);
+        },
+        getValue: () => currentValue,
+        apply: (postsArray) => {
+            if (!currentValue) return postsArray;
+            
+            switch (filterType) {
+                case 'category':
+                    return postsArray.filter(post => post.category === currentValue);
+                case 'readability':
+                    return postsArray.filter(post => {
+                        const stats = calculatePostStats(post.content);
+                        return getReadabilityLevel(stats.readabilityIndex) === currentValue;
+                    });
+                default:
+                    return postsArray;
+            }
+        }
+    };
+}
+
+// Функция для создания поискового фильтра с замыканием
+function createSearchClosure() {
+    let query = '';
+    let searchInContent = false;
+    
+    return {
+        setQuery: (newQuery) => {
+            query = newQuery.toLowerCase();
+        },
+        setSearchInContent: (value) => {
+            searchInContent = value;
+        },
+        apply: (postsArray) => {
+            if (!query.trim()) return postsArray;
+            
+            return postsArray.filter(post => {
+                const searchText = searchInContent ? (post.title + ' ' + post.content) : post.title;
+                return searchText.toLowerCase().includes(query);
+            });
+        }
+    };
+}
+
 // Функция для расчета статистики блога
 function calculateBlogStats() {
     const totalWords = posts.reduce((sum, post) => sum + calculatePostStats(post.content).wordCount, 0);
@@ -254,46 +331,79 @@ function exportToCSV() {
 // Функция поиска и фильтрации
 function searchAndFilterPosts(query, category, readability, searchInContent) {
     console.log('Filtering with query:', query, 'category:', category, 'readability:', readability, 'searchInContent:', searchInContent);
+    
+    // Создаем замыкания для фильтров
+    const searchFilter = createSearchClosure();
+    searchFilter.setQuery(query);
+    searchFilter.setSearchInContent(searchInContent);
+    
+    const categoryFilter = createFilterClosure('category');
+    categoryFilter.setValue(category);
+    
+    const readabilityFilter = createFilterClosure('readability');
+    readabilityFilter.setValue(readability);
+    
+    // Применяем фильтры последовательно
     let filteredPosts = posts;
+    filteredPosts = searchFilter.apply(filteredPosts);
+    filteredPosts = categoryFilter.apply(filteredPosts);
+    filteredPosts = readabilityFilter.apply(filteredPosts);
     
-    // Фильтр по поиску
-    if (query.trim() !== '') {
-        filteredPosts = filteredPosts.filter(post => {
-            const searchText = searchInContent ? (post.title + ' ' + post.content) : post.title;
-            return searchText.toLowerCase().includes(query.toLowerCase());
-        });
-        console.log('After search filter:', filteredPosts.length, 'posts');
-    }
-    
-    // Фильтр по категории
-    if (category !== '') {
-        filteredPosts = filteredPosts.filter(post => post.category === category);
-        console.log('After category filter:', filteredPosts.length, 'posts');
-    }
-    
-    // Фильтр по читаемости
-    if (readability !== '') {
-        filteredPosts = filteredPosts.filter(post => {
-            const stats = calculatePostStats(post.content);
-            return getReadabilityLevel(stats.readabilityIndex) === readability;
-        });
-        console.log('After readability filter:', filteredPosts.length, 'posts');
-    }
-    
+    console.log('Filtered posts count:', filteredPosts.length);
     renderPosts(filteredPosts);
 }
 
 // Функция для заполнения фильтра категорий
 function populateCategoryFilter() {
-    const categoryFilter = document.getElementById('category-filter');
+    const categoryFilter = DOMUtils.getElement('#category-filter');
     const categories = [...new Set(posts.map(post => post.category))];
     
     categories.forEach(category => {
-        const option = document.createElement('option');
-        option.value = category;
-        option.textContent = category;
+        const option = DOMUtils.createElement('option', { value: category }, category);
         categoryFilter.appendChild(option);
     });
+}
+
+// Функция для показа примеров форматирования текста
+function showFormatExamples() {
+    const examplesContainer = document.getElementById('format-examples');
+    const modal = document.getElementById('format-modal');
+    
+    // Примеры для демонстрации
+    const examples = [
+        {
+            title: 'Обрезка текста (truncate)',
+            original: 'Это очень длинный текст, который нужно обрезать до определенной длины для краткого отображения.',
+            formatted: truncate('Это очень длинный текст, который нужно обрезать до определенной длины для краткого отображения.', 50)
+        },
+        {
+            title: 'Экранирование HTML (escapeHtml)',
+            original: '<script>alert("XSS attack!")</script>',
+            formatted: escapeHtml('<script>alert("XSS attack!")</script>')
+        },
+        {
+            title: 'Подсветка ключевых слов (highlightKeywords)',
+            original: 'JavaScript и Python - популярные языки программирования.',
+            formatted: highlightKeywords('JavaScript и Python - популярные языки программирования.', ['JavaScript', 'Python'])
+        },
+        {
+            title: 'Форматирование кода (formatCodeBlock)',
+            original: 'function hello() { console.log("Hello World"); }',
+            formatted: formatCodeBlock('function hello() { console.log("Hello World"); }', 'javascript')
+        }
+    ];
+    
+    examplesContainer.innerHTML = examples.map(example => `
+        <div class="format-example">
+            <h4>${example.title}</h4>
+            <p><strong>Оригинал:</strong></p>
+            <pre>${example.original}</pre>
+            <p><strong>После форматирования:</strong></p>
+            <pre>${example.formatted}</pre>
+        </div>
+    `).join('');
+    
+    modal.style.display = 'block';
 }
 
 // Инициализация
@@ -306,21 +416,17 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPosts(posts);
     renderBlogStats();
     
-    // Обработчики событий для фильтров
-    const searchInput = document.getElementById('search-input');
-    const categoryFilter = document.getElementById('category-filter');
-    const readabilityFilter = document.getElementById('readability-filter');
-    
-    if (!searchInput) console.error('search-input not found');
-    if (!categoryFilter) console.error('category-filter not found');
-    if (!readabilityFilter) console.error('readability-filter not found');
+    // Получаем элементы с помощью DOMUtils
+    const searchInput = DOMUtils.getElement('#search-input');
+    const categoryFilter = DOMUtils.getElement('#category-filter');
+    const readabilityFilter = DOMUtils.getElement('#readability-filter');
     
     const applyFilters = () => {
         try {
             const query = searchInput.value;
             const category = categoryFilter.value;
             const readability = readabilityFilter.value;
-            const searchInContent = document.getElementById('search-content').checked;
+            const searchInContent = DOMUtils.getElement('#search-content').checked;
             console.log('Applying filters: query="' + query + '", category="' + category + '", readability="' + readability + '", searchInContent=' + searchInContent);
             searchAndFilterPosts(query, category, readability, searchInContent);
         } catch (e) {
@@ -330,16 +436,33 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const debouncedApplyFilters = debounce(applyFilters, 300);
     
-    searchInput.addEventListener('input', debouncedApplyFilters);
-    categoryFilter.addEventListener('change', applyFilters);
-    readabilityFilter.addEventListener('change', applyFilters);
-    document.getElementById('search-content').addEventListener('change', applyFilters);
+    DOMUtils.addEvent(searchInput, 'input', debouncedApplyFilters);
+    DOMUtils.addEvent(categoryFilter, 'change', applyFilters);
+    DOMUtils.addEvent(readabilityFilter, 'change', applyFilters);
+    DOMUtils.addEvent(DOMUtils.getElement('#search-content'), 'change', applyFilters);
     
     // Кнопка сброса фильтров
-    document.getElementById('reset-filters').addEventListener('click', () => {
+    DOMUtils.addEvent(DOMUtils.getElement('#reset-filters'), 'click', () => {
         searchInput.value = '';
         categoryFilter.value = '';
         readabilityFilter.value = '';
-        document.getElementById('search-content').checked = false;
+        DOMUtils.getElement('#search-content').checked = false;
         renderPosts(posts);
-    });    });
+    });
+    
+    // Обработчик для кнопки форматирования текста
+    DOMUtils.addEvent(DOMUtils.getElement('#format-text-btn'), 'click', showFormatExamples);
+    
+    // Закрытие модального окна
+    DOMUtils.addEvent(DOMUtils.getElement('.close'), 'click', () => {
+        DOMUtils.getElement('#format-modal').style.display = 'none';
+    });
+    
+    window.addEventListener('click', (event) => {
+        const modal = DOMUtils.getElement('#format-modal');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+    });
+    
+    });

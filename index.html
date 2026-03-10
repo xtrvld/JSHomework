@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Блог</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/text-formatter.js" defer></script>
     <script src="js/main.js" defer></script>
+    <script src="js/text-formatter-tests.js" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -38,6 +40,7 @@
                 <option value="Очень сложно">Очень сложно</option>
             </select>
             <button id="reset-filters">Сбросить фильтры</button>
+            <button id="format-text-btn">Форматировать текст</button>
         </div>
         
         <!-- Контейнер для постов -->
@@ -48,6 +51,15 @@
         
         <!-- Статистика блога -->
         <div id="blog-stats"></div>
+        
+        <!-- Модальное окно для форматирования текста -->
+        <div id="format-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h3>Примеры форматирования текста</h3>
+                <div id="format-examples"></div>
+            </div>
+        </div>
     </main>
     <footer class="site-footer">
         <p>&copy; 2026 Егор Манукян и Пётр Коваль</p>

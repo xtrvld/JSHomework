@@ -90,6 +90,10 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
+.post:focus {
+    outline: 2px dashed #007BFF;
+}
+
 .post.today-post {
     border-color: #28a745;
     background-color: #f8fff8;
@@ -142,6 +146,22 @@
     color: #999;
     font-style: italic;
     margin-top: 20px;
+}
+
+/* Без JS */
+.noscript-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 10px;
+    border: 1px solid #ffeeba;
+    margin-bottom: 15px;
+}
+
+/* Информация о горячих клавишах */
+.hotkey-info {
+    font-size: 0.9rem;
+    color: #555;
+    margin-bottom: 15px;
 }
 
 /* Статистика блога */

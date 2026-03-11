@@ -27,6 +27,17 @@
         <h2>Добро пожаловать в мой блог!</h2>
         <p>Здесь вы найдете интересные статьи и посты.</p>
         
+        <noscript>
+            <div class="noscript-warning" role="alert">
+                Для полной функциональности требуется JavaScript.&nbsp;Скрипты отключены — часть возможностей (фильтры, горячие клавиши, лайки) недоступны.
+            </div>
+        </noscript>
+        
+        <!-- Горячие клавиши -->
+        <div id="hotkey-info" class="hotkey-info" aria-label="Список горячих клавиш" role="status">
+            Горячие клавиши: ↑/↓ – навигация; Пробел/Enter – лайк; Delete – удалить; E/У – редактировать.
+        </div>
+        
         <!-- Фильтры -->
         <div class="filters">
             <input type="text" id="search-input" placeholder="Поиск по названию...">
@@ -45,10 +56,34 @@
             <button id="reset-filters">Сбросить фильтры</button>
             <button id="format-text-btn">Форматировать текст</button>
             <button id="demo-inheritance">Демо наследования</button>
+            <button id="add-post-btn">Добавить пост</button>
         </div>
         
         <!-- Контейнер для постов -->
-        <div id="posts-container"></div>
+        <div id="posts-container" role="region" aria-live="polite">
+            <!-- Статический контент для пользователей без JS (прогрессивное улучшение) -->
+            <article class="post" tabindex="0">
+                <h3>Введение в JavaScript</h3>
+                <div class="post-meta">
+                    <span class="post-date">2025-03-11</span>
+                    <span class="post-category">Программирование</span>
+                    <span class="reading-time">... мин чтения</span>
+                    <button class="like-btn" aria-label="Лайкнуть пост. 0 лайков">👍 0</button>
+                </div>
+                <p>JavaScript - это язык программирования для веб-разработки. Он позволяет создавать интерактивные веб-страницы и приложения. С его помощью можно манипулировать DOM, обрабатывать события и многое другое.</p>
+            </article>
+            <article class="post" tabindex="0">
+                <h3>Как создать блог</h3>
+                <div class="post-meta">
+                    <span class="post-date">2025-03-08</span>
+                    <span class="post-category">Блогинг</span>
+                    <span class="reading-time">... мин чтения</span>
+                    <button class="like-btn" aria-label="Лайкнуть пост. 0 лайков">👍 0</button>
+                </div>
+                <p>Шаги по созданию собственного блога. Сначала нужно выбрать платформу, затем настроить дизайн и начать писать контент. Важно оптимизировать сайт для поисковых систем.</p>
+            </article>
+            <!-- доп. посты… -->
+        </div>
         <!-- Информация по администратору (права и т.п.) -->
         <div id="admin-info" class="admin-info"></div>
         <div id="admin-log" class="admin-log"></div>
@@ -60,11 +95,31 @@
         <div id="blog-stats"></div>
         
         <!-- Модальное окно для форматирования текста -->
-        <div id="format-modal" class="modal" style="display: none;">
+        <div id="format-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="format-modal-title" style="display: none;">
             <div class="modal-content">
-                <span class="close">&times;</span>
-                <h3>Примеры форматирования текста</h3>
+                <span class="close" role="button" aria-label="Закрыть">&times;</span>
+                <h3 id="format-modal-title">Примеры форматирования текста</h3>
                 <div id="format-examples"></div>
+            </div>
+        </div>
+        
+        <!-- Модальное окно для добавления поста -->
+        <div id="add-post-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="add-post-modal-title" style="display: none;">
+            <div class="modal-content">
+                <span class="close" role="button" aria-label="Закрыть">&times;</span>
+                <h3 id="add-post-modal-title">Добавить новый пост</h3>
+                <form id="add-post-form">
+                    <label for="post-title">Заголовок:</label>
+                    <input type="text" id="post-title" required>
+                    
+                    <label for="post-content">Содержание:</label>
+                    <textarea id="post-content" required></textarea>
+                    
+                    <label for="post-category">Категория:</label>
+                    <input type="text" id="post-category" value="Общее">
+                    
+                    <button type="submit">Добавить пост</button>
+                </form>
             </div>
         </div>
     </main>

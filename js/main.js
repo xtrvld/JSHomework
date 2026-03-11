@@ -3,6 +3,7 @@
 
 // глобальный пользователь, который может быть обычным или админом
 let currentUser = null;
+let selectedPostIndex = -1; // индекс выбранного поста для клавиатурной навигации
 
 // обновление секции с инфо об администраторе/пользователе
 function updateAdminInfo() {
@@ -87,6 +88,8 @@ class Post {
         this.category = category;
         this.author = author; // объект User
         this.comments = [];
+        this.likes = 0; // счетчик лайков
+        this.liked = false; // флаг лайка для текущего пользователя
     }
 
     addComment(comment) {
@@ -94,6 +97,16 @@ class Post {
             this.comments.push(comment);
         } else {
             throw new Error('Для добавления комментария необходимо передать экземпляр Comment');
+        }
+    }
+
+    toggleLike() {
+        if (this.liked) {
+            this.likes--;
+            this.liked = false;
+        } else {
+            this.likes++;
+            this.liked = true;
         }
     }
 }
@@ -364,6 +377,96 @@ function drawChart(monthCount) {
     });
 }
 
+// Функция для добавления нового поста
+function addNewPost(title, content, category) {
+    const newPost = new Post(title, content, new Date(), category);
+    posts.unshift(newPost); // Добавляем в начало массива
+    
+    // Обновляем фильтр категорий
+    populateCategoryFilter();
+    
+    // Перерисовываем посты и сбрасываем/переключаем выделение на новый пост
+    selectedPostIndex = 0;
+    renderPosts(posts);
+    
+    // Показываем уведомление
+    showToast('Пост успешно добавлен!');
+}
+
+// Функция для обработки клавика по лайку (делегирование)
+function handleLikeClick(event) {
+    const likeBtn = event.target.closest('.like-btn');
+    if (!likeBtn) return;
+    
+    const postIndex = parseInt(likeBtn.dataset.postIndex);
+    if (isNaN(postIndex) || postIndex < 0 || postIndex >= posts.length) return;
+    
+    const post = posts[postIndex];
+    post.toggleLike();
+    
+    // Обновляем кнопку
+    likeBtn.textContent = `👍 ${post.likes}`;
+    likeBtn.classList.toggle('liked', post.liked);
+    likeBtn.setAttribute('aria-label', `Лайкнуть пост. ${post.likes} лайков`);
+    
+    // Анимация
+    likeBtn.style.transform = 'scale(1.2)';
+    setTimeout(() => {
+        likeBtn.style.transform = 'scale(1)';
+    }, 200);
+}
+
+// Функция для удаления поста
+function deletePost(postIndex) {
+    if (postIndex < 0 || postIndex >= posts.length) return;
+    
+    const post = posts[postIndex];
+    if (confirm(`Удалить пост "${post.title}"?`)) {
+        posts.splice(postIndex, 1);
+        // Корректируем selectedPostIndex
+        if (selectedPostIndex >= postIndex) {
+            selectedPostIndex = Math.max(-1, selectedPostIndex - 1);
+        }
+        renderPosts(posts);
+        showToast('Пост удалён!');
+    }
+}
+
+// Функция для редактирования поста
+function editPost(postIndex) {
+    if (postIndex < 0 || postIndex >= posts.length) return;
+    
+    const post = posts[postIndex];
+    const newTitle = prompt('Новый заголовок:', post.title);
+    if (!newTitle) return;
+    
+    const newContent = prompt('Новое содержание:', post.content);
+    if (!newContent) return;
+    
+    const newCategory = prompt('Новая категория:', post.category) || post.category;
+    
+    post.title = newTitle;
+    post.content = newContent;
+    post.category = newCategory;
+    
+    renderPosts(posts);
+    showToast('Пост обновлён!');
+}
+
+// Функция для показа уведомлений
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
 // Функция для отображения постов
 function renderPosts(postsToRender) {
     console.log('renderPosts called with', postsToRender.length, 'posts');
@@ -380,18 +483,21 @@ function renderPosts(postsToRender) {
         noResults.style.display = 'block';
     } else {
         noResults.style.display = 'none';
-        container.innerHTML = postsToRender.map(post => {
+        container.innerHTML = postsToRender.map((post, index) => {
             const stats = calculatePostStats(post.content);
             const isToday = new Date(post.date).toDateString() === new Date().toDateString();
             const todayClass = isToday ? 'today-post' : '';
+            const likeClass = post.liked ? 'liked' : '';
+            const selectedClass = index === selectedPostIndex ? 'selected' : '';
             
             return `
-                <article class="post ${todayClass}">
+                <article class="post ${todayClass} ${selectedClass}" data-post-index="${index}" tabindex="0" aria-selected="${index === selectedPostIndex}">
                     <h3>${post.title}</h3>
                     <div class="post-meta">
                         <span class="post-date">${formatDate(post.date)}</span>
                         <span class="post-category">${post.category}</span>
                         <span class="reading-time">${stats.readingTime} мин чтения</span>
+                        <button class="like-btn ${likeClass}" data-post-index="${index}" aria-label="Лайкнуть пост. ${post.likes} лайков">👍 ${post.likes}</button>
                     </div>
                     <p>${post.content}</p>
                     <div class="post-stats">
@@ -410,6 +516,16 @@ function renderPosts(postsToRender) {
                 </article>
             `;
         }).join('');
+        
+        // После обновления содержимого, если есть выделенный пост – прокрутить к нему
+        if (selectedPostIndex >= 0) {
+            const selectedEl = container.querySelector(`.post[data-post-index="${selectedPostIndex}"]`);
+            if (selectedEl) {
+                selectedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // переместить фокус для экранных читалок
+                selectedEl.focus();
+            }
+        }
     }
     console.log('renderPosts completed, container.innerHTML length:', container.innerHTML.length);
 }
@@ -515,6 +631,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Заполняем фильтр категорий
     populateCategoryFilter();
     
+    // Выбираем первый пост по умолчанию (для клавиатуры)
+    if (posts.length > 0) selectedPostIndex = 0;
     // Отображаем все посты и статистику при загрузке
     renderPosts(posts);
     renderBlogStats();
@@ -559,19 +677,165 @@ document.addEventListener('DOMContentLoaded', () => {
     // Обработчик для демонстрации наследования
     DOMUtils.addEvent(DOMUtils.getElement('#demo-inheritance'), 'click', runInheritanceDemo);
     
+    // Обработчик для добавления поста
+    DOMUtils.addEvent(DOMUtils.getElement('#add-post-btn'), 'click', () => {
+        DOMUtils.getElement('#add-post-modal').style.display = 'block';
+    });
+    
+    // Обработчик формы добавления поста
+    DOMUtils.addEvent(DOMUtils.getElement('#add-post-form'), 'submit', (event) => {
+        event.preventDefault();
+        const title = DOMUtils.getElement('#post-title').value.trim();
+        const content = DOMUtils.getElement('#post-content').value.trim();
+        const category = DOMUtils.getElement('#post-category').value.trim() || 'Общее';
+        
+        if (title && content) {
+            addNewPost(title, content, category);
+            // Очищаем форму и закрываем модальное окно
+            DOMUtils.getElement('#add-post-form').reset();
+            DOMUtils.getElement('#add-post-modal').style.display = 'none';
+        } else {
+            alert('Пожалуйста, заполните заголовок и содержание поста.');
+        }
+    });
+    
+    // Делегирование событий для динамически созданных элементов (лайки)
+    DOMUtils.addEvent(DOMUtils.getElement('#posts-container'), 'click', handleLikeClick);
+    
     // инициализируем отображение информации о текущем пользователе
     updateAdminInfo();
     
-    // Закрытие модального окна
-    DOMUtils.addEvent(DOMUtils.getElement('.close'), 'click', () => {
-        DOMUtils.getElement('#format-modal').style.display = 'none';
+    // Закрытие модальных окон через кнопку ×
+    document.querySelectorAll('.modal .close').forEach(el => {
+        DOMUtils.addEvent(el, 'click', () => {
+            const modal = el.closest('.modal');
+            if (modal) modal.style.display = 'none';
+        });
     });
     
+    // Закрытие при клике вне содержимого
     window.addEventListener('click', (event) => {
-        const modal = DOMUtils.getElement('#format-modal');
-        if (event.target === modal) {
-            modal.style.display = 'none';
+        document.querySelectorAll('.modal').forEach(modal => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+    });
+    
+    // Если пользователь кликает по посту, сделаем его выбранным
+    const postsContainer = document.getElementById('posts-container');
+    if (postsContainer) {
+        postsContainer.addEventListener('click', (evt) => {
+            const postEl = evt.target.closest('.post');
+            if (evt.target.closest('details')) {
+                // пользователь кликает внутри блока статистики – выделим пост, но не перерисовываем, иначе details закроется
+                if (postEl) {
+                    const idx = parseInt(postEl.dataset.postIndex);
+                    if (!isNaN(idx)) selectedPostIndex = idx;
+                }
+                return;
+            }
+            if (postEl) {
+                const idx = parseInt(postEl.dataset.postIndex);
+                if (!isNaN(idx)) {
+                    selectedPostIndex = idx;
+                    renderPosts(posts);
+                }
+            }
+        });
+        // Двойной щелчок по посту – сразу редактирование
+        postsContainer.addEventListener('dblclick', (evt) => {
+            // не запускаем редактирование при двойном клике внутри статистики
+            if (evt.target.closest('details')) return;
+            const postEl = evt.target.closest('.post');
+            if (postEl) {
+                const idx = parseInt(postEl.dataset.postIndex);
+                if (!isNaN(idx)) {
+                    selectedPostIndex = idx;
+                    renderPosts(posts);
+                    editPost(idx);
+                }
+            }
+        });
+    }
+    
+    // Обработка клавиш
+    document.addEventListener('keydown', (event) => {
+        // Ctrl+L – лайкнуть первый пост
+        if (event.ctrlKey && event.key.toLowerCase() === 'l') {
+            event.preventDefault();
+            const firstLikeBtn = document.querySelector('.like-btn');
+            if (firstLikeBtn) firstLikeBtn.click();
+        }
+        // Ctrl+D – демо наследования
+        if (event.ctrlKey && event.key.toLowerCase() === 'd') {
+            event.preventDefault();
+            runInheritanceDemo();
+        }
+        // Escape – закрыть модальные окна
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.modal').forEach(modal => modal.style.display = 'none');
+        }
+        // Tab – визуальная индикация навигации
+        if (event.key === 'Tab') {
+            const elem = document.activeElement;
+            if (elem && ['INPUT','TEXTAREA','BUTTON','SELECT'].includes(elem.tagName)) {
+                elem.classList.add('tab-focus');
+                setTimeout(() => elem.classList.remove('tab-focus'), 1000);
+            }
+        }
+        
+        // Клавиша E – редактирование (игнорируем, если открыт модальный диалог)
+        // буквы e (лат) или у (рус) – одинаковый код для редактирования
+        if (['e','у'].includes(event.key.toLowerCase())) {
+            const modalOpen = Array.from(document.querySelectorAll('.modal')).some(m => m.style.display === 'block');
+            if (!modalOpen) {
+                // если ничего не выбрано, выделяем первый пост автоматически
+                if (selectedPostIndex < 0 && posts.length > 0) {
+                    selectedPostIndex = 0;
+                    renderPosts(posts);
+                }
+                if (selectedPostIndex >= 0) {
+                    event.preventDefault();
+                    editPost(selectedPostIndex);
+                }
+            }
+        }
+        
+        // Навигация между постами (только если нет фокуса на форме)
+        if (!['INPUT','TEXTAREA','BUTTON','SELECT'].includes(document.activeElement.tagName)) {
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                selectedPostIndex = Math.max(0, selectedPostIndex - 1);
+                renderPosts(posts);
+            }
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                selectedPostIndex = Math.min(posts.length - 1, selectedPostIndex + 1);
+                renderPosts(posts);
+            }
+            if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault();
+                if (selectedPostIndex >= 0) {
+                    const likeBtn = document.querySelector(`.like-btn[data-post-index="${selectedPostIndex}"]`);
+                    if (likeBtn) likeBtn.click();
+                }
+            }
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                if (selectedPostIndex >= 0) {
+                    deletePost(selectedPostIndex);
+                }
+            }
         }
     });
     
     });
+
+    // добавляем стиль для таб-индекса и выбранного поста
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      .tab-focus { outline: 2px solid #007BFF !important; }
+      .post.selected { outline: 2px solid #28a745; background-color: #e6ffe6; }
+    `;
+    document.head.appendChild(styleEl);

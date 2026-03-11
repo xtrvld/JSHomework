@@ -1,15 +1,118 @@
+// Классы User и AdminUser вынесены в отдельные модули (js/core/User.js, js/core/AdminUser.js)
+// Скрипты подключаются в index.html перед main.js, поэтому определения доступны глобально.
+
+// глобальный пользователь, который может быть обычным или админом
+let currentUser = null;
+
+// обновление секции с инфо об администраторе/пользователе
+function updateAdminInfo() {
+    const container = document.getElementById('admin-info');
+    if (!container) return;
+    if (currentUser instanceof AdminUser) {
+        const perms = currentUser.getPermissions().join(', ') || '(нет)';
+        container.innerHTML = `
+            <strong>Текущий пользователь:</strong> ${currentUser.name} (администратор)<br>
+            <strong>Права:</strong> ${perms}
+        `;
+    } else if (currentUser instanceof User) {
+        container.innerHTML = `<strong>Текущий пользователь:</strong> ${currentUser.name}`;
+    } else {
+        container.innerHTML = '';
+    }
+
+    // журнал действий
+    const logContainer = document.getElementById('admin-log');
+    if (logContainer) {
+        const lines = AdminUser.logs.map(e => `${e.date.toLocaleString()} – ${e.by}: ${e.action}`);
+        logContainer.innerHTML = '<h4>Журнал действий</h4><pre>' + lines.join('\n') + '</pre>';
+    }
+}
+
+// запуск демонстрации наследования
+function runInheritanceDemo() {
+    // создаём обычного пользователя и администратора
+    const alice = new User('Alice', 'alice@example.com');
+    const admin = new AdminUser('Bob', 'bob@admin.com');
+
+    // выдаём несколько прав
+    try {
+        admin.grantPermission('delete_post');
+        admin.grantPermission('edit_post');
+        admin.grantPermission('manage_users');
+    } catch (e) {
+        console.log('Ошибка при выдаче прав:', e.message);
+    }
+
+    // проверка безопасности: обычный пользователь не может выдавать права
+    try {
+        // у alice нет метода assignPermission, это покажет, что вызов невозможен
+        alice.assignPermission && alice.assignPermission(admin, 'delete_post');
+    } catch (e) {
+        console.log('Обычный пользователь не должен выдавать права:', e.message);
+    }
+
+    // попытка выдать 'admin' обычному юзеру
+    const bobOrdinary = new User('BobOrd', 'bob@user.com');
+    try {
+        admin.assignPermission(bobOrdinary, 'admin');
+    } catch (e) {
+        console.log('Нельзя выдать право admin обычному пользователю:', e.message);
+    }
+
+    // сделаем администратора текущим пользователем
+    currentUser = admin;
+    updateAdminInfo();
+
+    // покажем в консоли дополнительные детали
+    console.log('Демонстрация наследования:');
+    console.log('Обычный пользователь:', alice.toString(), 'hasRole admin?', alice.hasRole('admin'));
+    console.log('Админ:', admin.toString(), 'права', admin.getPermissions());
+    console.log('admin.canManageUsers()', admin.canManageUsers());
+}
+
+
+class Comment {
+    constructor(author, content, date = new Date()) {
+        this.author = author; // объект User
+        this.content = content;
+        this.date = date;
+    }
+}
+
+class Post {
+    constructor(title, content, date = new Date(), category = 'Общее', author = null) {
+        this.title = title;
+        this.content = content;
+        this.date = date;
+        this.category = category;
+        this.author = author; // объект User
+        this.comments = [];
+    }
+
+    addComment(comment) {
+        if (comment instanceof Comment) {
+            this.comments.push(comment);
+        } else {
+            throw new Error('Для добавления комментария необходимо передать экземпляр Comment');
+        }
+    }
+}
+
 // Mock данные для постов
 const posts = [
-    { title: "Введение в JavaScript", content: "JavaScript - это язык программирования для веб-разработки. Он позволяет создавать интерактивные веб-страницы и приложения. С его помощью можно манипулировать DOM, обрабатывать события и многое другое.", date: "2025-03-11", category: "Программирование" },
-    { title: "Как создать блог", content: "Шаги по созданию собственного блога. Сначала нужно выбрать платформу, затем настроить дизайн и начать писать контент. Важно оптимизировать сайт для поисковых систем.", date: "2025-03-08", category: "Блогинг" },
-    { title: "Тренды в веб-дизайне", content: "Последние тенденции в дизайне веб-сайтов. Включают минимализм, темные темы и мобильную адаптивность. Дизайнеры используют новые технологии для улучшения пользовательского опыта.", date: "2025-03-05", category: "Дизайн" },
-    { title: "Основы HTML и CSS", content: "Изучение основ веб-разметки и стилей. HTML предоставляет структуру, а CSS отвечает за внешний вид. Важно понимать семантику и доступность.", date: "2025-02-28", category: "Программирование" },
-    { title: "Программирование на Python", content: "Введение в язык Python. Python прост в изучении и имеет широкое применение: от веб-разработки до анализа данных. Его синтаксис интуитивен.", date: "2025-02-20", category: "Программирование" },
-    { title: "Машинное обучение", content: "Основы машинного обучения. Это область ИИ, где алгоритмы обучаются на данных. Применяется в распознавании образов и прогнозировании.", date: "2025-02-15", category: "ИИ" },
-    { title: "Фронтенд разработка", content: "Что такое фронтенд и как им заниматься. Фронтенд включает HTML, CSS и JavaScript. Разработчики создают пользовательские интерфейсы.", date: "2025-02-10", category: "Программирование" },
-    { title: "Бэкенд разработка", content: "Введение в бэкенд программирование. Бэкенд отвечает за логику сервера, базы данных и API. Используются языки вроде Node.js или Python.", date: "2025-01-25", category: "Программирование" }
+    new Post("Введение в JavaScript", "JavaScript - это язык программирования для веб-разработки. Он позволяет создавать интерактивные веб-страницы и приложения. С его помощью можно манипулировать DOM, обрабатывать события и многое другое.", "2025-03-11", "Программирование"),
+    new Post("Как создать блог", "Шаги по созданию собственного блога. Сначала нужно выбрать платформу, затем настроить дизайн и начать писать контент. Важно оптимизировать сайт для поисковых систем.", "2025-03-08", "Блогинг"),
+    new Post("Тренды в веб-дизайне", "Последние тенденции в дизайне веб-сайтов. Включают минимализм, темные темы и мобильную адаптивность. Дизайнеры используют новые технологии для улучшения пользовательского опыта.", "2025-03-05", "Дизайн"),
+    new Post("Основы HTML и CSS", "Изучение основ веб-разметки и стилей. HTML предоставляет структуру, а CSS отвечает за внешний вид. Важно понимать семантику и доступность.", "2025-02-28", "Программирование"),
+    new Post("Программирование на Python", "Введение в язык Python. Python прост в изучении и имеет широкое применение: от веб-разработки до анализа данных. Его синтаксис интуитивен.", "2025-02-20", "Программирование"),
+    new Post("Машинное обучение", "Основы машинного обучения. Это область ИИ, где алгоритмы обучаются на данных. Применяется в распознавании образов и прогнозировании.", "2025-02-15", "ИИ"),
+    new Post("Фронтенд разработка", "Что такое фронтенд и как им заниматься. Фронтенд включает HTML, CSS и JavaScript. Разработчики создают пользовательские интерфейсы.", "2025-02-10", "Программирование"),
+    new Post("Бэкенд разработка", "Введение в бэкенд программирование. Бэкенд отвечает за логику сервера, базы данных и API. Используются языки вроде Node.js или Python.", "2025-01-25", "Программирование")
 ];
 
+// Демонстрация наследования перенесена в runInheritanceDemo(),
+// которая запускается по нажатию кнопки "Демо наследования".
+// Все тесты и примеры теперь выполняются при нажатии кнопки.
 // Функция для форматирования даты
 function formatDate(dateString) {
     const date = new Date(dateString);
@@ -452,6 +555,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Обработчик для кнопки форматирования текста
     DOMUtils.addEvent(DOMUtils.getElement('#format-text-btn'), 'click', showFormatExamples);
+    
+    // Обработчик для демонстрации наследования
+    DOMUtils.addEvent(DOMUtils.getElement('#demo-inheritance'), 'click', runInheritanceDemo);
+    
+    // инициализируем отображение информации о текущем пользователе
+    updateAdminInfo();
     
     // Закрытие модального окна
     DOMUtils.addEvent(DOMUtils.getElement('.close'), 'click', () => {

@@ -6,6 +6,9 @@
     <title>Блог</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/text-formatter.js" defer></script>
+    <!-- Core models -->
+    <script src="js/core/User.js" defer></script>
+    <script src="js/core/AdminUser.js" defer></script>
     <script src="js/main.js" defer></script>
     <script src="js/text-formatter-tests.js" defer></script>
 </head>
@@ -41,10 +44,14 @@
             </select>
             <button id="reset-filters">Сбросить фильтры</button>
             <button id="format-text-btn">Форматировать текст</button>
+            <button id="demo-inheritance">Демо наследования</button>
         </div>
         
         <!-- Контейнер для постов -->
         <div id="posts-container"></div>
+        <!-- Информация по администратору (права и т.п.) -->
+        <div id="admin-info" class="admin-info"></div>
+        <div id="admin-log" class="admin-log"></div>
         
         <!-- Сообщение о отсутствии результатов -->
         <div id="no-results" style="display: none;">По вашему запросу ничего не найдено</div>
